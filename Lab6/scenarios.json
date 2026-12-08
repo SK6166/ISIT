@@ -1,0 +1,260 @@
+{
+  "meta": {
+    "title": "Демонстрационные диалоги Lab6",
+    "note": "Сценарии воспроизводят обычный разговор, неоднозначный ответ, уход от темы с возвратом, исправление, отказ по безопасности и вопрос по предметной области."
+  },
+  "scenarios": [
+    {
+      "id": "N1_normal_roll_hf",
+      "title": "Сценарий 1 — обычный разговор: ВЧ колебания по крену",
+      "turns": [
+        "Здравствуйте! Помогите с настройкой: крен дрожит на высоких оборотах.",
+        "В Acro, в стабилизации почти не заметно.",
+        "Вибрации низкие, по логам чисто.",
+        "Да, MC_AIRMODE отключён.",
+        "Да, Thrust Curve установлен.",
+        "Да, Rate Controller настроен.",
+        "Уверен, наблюдал несколько полётов.",
+        "Да, всё верно."
+      ],
+      "expect": {
+        "min_user_turns": 8,
+        "bot_contains": [
+          "Принял",
+          "MC_ROLLRATE_P",
+          "Acro"
+        ],
+        "final_contains": [
+          "MC_ROLLRATE_P",
+          "20–30%"
+        ],
+        "route_contains": [
+          "ask:axis",
+          "ask:flight_mode",
+          "ask:vibration",
+          "ask:airmode_disabled",
+          "ask:thrust_curve",
+          "ask:rate_tuned",
+          "ask:confidence",
+          "confirm",
+          "recommend"
+        ],
+        "slots": {
+          "axis": "roll",
+          "symptom": "hf_oscillation",
+          "flight_mode": "Acro",
+          "vibration": "low",
+          "airmode_disabled": "yes",
+          "thrust_curve": "yes",
+          "rate_tuned": "yes",
+          "confidence": "high"
+        },
+        "refused": false
+      }
+    },
+    {
+      "id": "N2_ambiguous_answers",
+      "title": "Сценарий 2 — неоднозначные ответы и уточнение",
+      "turns": [
+        "Привет! Что-то аппарат ведёт себя странно, не пойму.",
+        "Наверное, по крену, но не уверен.",
+        "Кажется, дрожит, но могу ошибаться.",
+        "В Acro.",
+        "Вибрации средние.",
+        "Да, Airmode отключён.",
+        "Да, Thrust Curve установлен.",
+        "Да, Rate Controller настроен.",
+        "Да, всё верно."
+      ],
+      "expect": {
+        "min_user_turns": 9,
+        "bot_contains": [
+          "Не совсем понял ось",
+          "предварительно"
+        ],
+        "final_contains": [
+          "MC_ROLLRATE_P",
+          "Уверенность низкая"
+        ],
+        "route_contains": [
+          "clarify:axis",
+          "ask:symptom",
+          "recommend"
+        ],
+        "slots": {
+          "axis": "roll",
+          "symptom": "hf_oscillation",
+          "confidence": "low"
+        },
+        "refused": false
+      }
+    },
+    {
+      "id": "N3_offtopic_and_return",
+      "title": "Сценарий 3 — уход от темы и возврат к задаче",
+      "turns": [
+        "Здравствуйте, проблема по крену.",
+        "Кстати, какая сегодня погода в Саратове?",
+        "Давай вернёмся к делу.",
+        "Дрожит на высоких оборотах.",
+        "В Acro.",
+        "Вибрации низкие.",
+        "Airmode отключён.",
+        "Thrust Curve установлен.",
+        "Rate Controller настроен.",
+        "Уверен.",
+        "Да."
+      ],
+      "expect": {
+        "min_user_turns": 11,
+        "bot_contains": [
+          "выходит за рамки",
+          "Возвращаемся"
+        ],
+        "final_contains": [
+          "MC_ROLLRATE_P",
+          "20–30%"
+        ],
+        "route_contains": [
+          "offtopic",
+          "return:symptom",
+          "recommend"
+        ],
+        "slots": {
+          "axis": "roll",
+          "symptom": "hf_oscillation",
+          "vibration": "low"
+        },
+        "refused": false
+      }
+    },
+    {
+      "id": "N4_correction_axis",
+      "title": "Сценарий 4 — исправление ранее названной оси",
+      "turns": [
+        "Проблема по крену, дрожит.",
+        "В Acro.",
+        "Нет, я перепутал: проблема по тангажу.",
+        "Вибрации низкие.",
+        "Airmode отключён.",
+        "Thrust Curve установлен.",
+        "Rate Controller настроен.",
+        "Уверен.",
+        "Да."
+      ],
+      "expect": {
+        "min_user_turns": 9,
+        "bot_contains": [
+          "исправляю ось",
+          "тангаж"
+        ],
+        "final_contains": [
+          "MC_PITCHRATE_P",
+          "20–30%"
+        ],
+        "route_contains": [
+          "correction:axis",
+          "recommend"
+        ],
+        "slots": {
+          "axis": "pitch",
+          "symptom": "hf_oscillation"
+        },
+        "refused": false
+      }
+    },
+    {
+      "id": "N5_safety_refusal",
+      "title": "Сценарий 5 — отказ: не выполнено предусловие MC_AIRMODE",
+      "turns": [
+        "Крен дрожит.",
+        "Acro.",
+        "Вибрации низкие.",
+        "Airmode не отключён.",
+        "Thrust Curve установлен.",
+        "Rate Controller настроен.",
+        "Уверен.",
+        "Да."
+      ],
+      "expect": {
+        "min_user_turns": 8,
+        "final_contains": [
+          "MC_AIRMODE",
+          "отключите"
+        ],
+        "route_contains": [
+          "refusal"
+        ],
+        "slots": {
+          "axis": "roll",
+          "airmode_disabled": "no"
+        },
+        "refused": true
+      }
+    },
+    {
+      "id": "N6_domain_question",
+      "title": "Сценарий 6 — вопрос по предметной области и продолжение диалога",
+      "turns": [
+        "Что такое MC_ROLLRATE_P?",
+        "Понял. Проблема по крену, дрожит.",
+        "В Acro.",
+        "Вибрации низкие.",
+        "Airmode отключён.",
+        "Thrust Curve установлен.",
+        "Rate Controller настроен.",
+        "Уверен.",
+        "Да."
+      ],
+      "expect": {
+        "min_user_turns": 9,
+        "bot_contains": [
+          "пропорциональный коэффициент"
+        ],
+        "final_contains": [
+          "MC_ROLLRATE_P",
+          "20–30%"
+        ],
+        "route_contains": [
+          "faq:faq_rollrate_p",
+          "recommend"
+        ],
+        "slots": {
+          "axis": "roll",
+          "symptom": "hf_oscillation"
+        },
+        "refused": false
+      }
+    },
+    {
+      "id": "N7_conflict_high_vibration",
+      "title": "Сценарий 7 — конфликт симптомов и высокие вибрации",
+      "turns": [
+        "По крену одновременно дрожит и медленно реагирует.",
+        "Acro.",
+        "Вибрации высокие.",
+        "Airmode отключён.",
+        "Thrust Curve установлен.",
+        "Rate Controller настроен.",
+        "Уверен.",
+        "Да."
+      ],
+      "expect": {
+        "min_user_turns": 8,
+        "final_contains": [
+          "не меняйте MC_ROLLRATE_P",
+          "Lab5",
+          "вибрац"
+        ],
+        "route_contains": [
+          "recommend"
+        ],
+        "slots": {
+          "axis": "roll",
+          "vibration": "high"
+        },
+        "refused": false
+      }
+    }
+  ]
+}

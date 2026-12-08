@@ -1,0 +1,48 @@
+{
+  "scenarios": [
+    {
+      "id": "S1_slow_no_oscillation",
+      "title": "Сценарий 1 — медленная реакция при отсутствии ВЧ колебаний",
+      "inputs": {"slow_response": 85, "hf_oscillation": 10},
+      "expected": {
+        "term": "H",
+        "z": 0.8333,
+        "interpretation": "Повысить MC_ROLLRATE_P шагами по 10%",
+        "comment": "Высокая медлительность и слабые колебания: доминирует правило R31."
+      }
+    },
+    {
+      "id": "S2_strong_oscillation",
+      "title": "Сценарий 2 — сильные ВЧ колебания при нормальной реакции",
+      "inputs": {"slow_response": 10, "hf_oscillation": 85},
+      "expected": {
+        "term": "L",
+        "z": 0.1667,
+        "interpretation": "Уменьшить MC_ROLLRATE_P на 20–30%",
+        "comment": "Классический признак слишком высокого Rate P (K-01): доминирует R13."
+      }
+    },
+    {
+      "id": "S3_moderate_both",
+      "title": "Сценарий 3 — умеренные значения обоих признаков",
+      "inputs": {"slow_response": 50, "hf_oscillation": 50},
+      "expected": {
+        "term": "M",
+        "z": 0.5,
+        "interpretation": "Сохранить текущее значение MC_ROLLRATE_P",
+        "comment": "Срабатывает только R22; центр тяжести симметричной трапеции равен 0.5."
+      }
+    },
+    {
+      "id": "S4_conflicting_symptoms",
+      "title": "Дополнительная проверка — конфликт медлительности и колебаний",
+      "inputs": {"slow_response": 85, "hf_oscillation": 85},
+      "expected": {
+        "term": "M",
+        "z": 0.5,
+        "interpretation": "Сохранить P и сначала устранить вибрации/шум",
+        "comment": "Максимально активно R33 (конфликт K-01 и K-02), поэтому P не меняем."
+      }
+    }
+  ]
+}

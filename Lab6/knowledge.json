@@ -1,0 +1,464 @@
+{
+  "meta": {
+    "title": "Диалоговая система консультации по настройке PID в PX4",
+    "domain": "PX4 Multicopter PID Tuning",
+    "version": "1.0",
+    "language": "ru",
+    "notes": "Детерминированная база знаний: лексикон, слоты, правила безопасности, диагностические правила и FAQ. Знания согласованы с Lab3 (паспорта K-01…K-10), Lab4 (И/ИЛИ-граф) и Lab5 (нечёткая модель).",
+    "slot_order": [
+      "axis",
+      "symptom",
+      "flight_mode",
+      "vibration",
+      "airmode_disabled",
+      "thrust_curve",
+      "rate_tuned",
+      "confidence"
+    ],
+    "symptom_priority": [
+      "slow_oscillation",
+      "hf_oscillation",
+      "motor_twitch",
+      "slow_response",
+      "overshoot",
+      "drift_acro"
+    ],
+    "symptom_labels": {
+      "hf_oscillation": "высокочастотные колебания (дрожь)",
+      "slow_response": "медленная реакция на стик",
+      "overshoot": "перерегулирование после резкого движения",
+      "motor_twitch": "дёрганость моторов / треск / перегрев",
+      "slow_oscillation": "медленные колебания (раскачивание)",
+      "drift_acro": "дрейф/уход в режиме Acro"
+    },
+    "axis_labels": {
+      "roll": "крен (roll)",
+      "pitch": "тангаж (pitch)",
+      "yaw": "рыскание (yaw)"
+    },
+    "mode_labels": {
+      "Acro": "Acro",
+      "Stabilized": "Stabilized",
+      "Position": "Position"
+    },
+    "vibration_labels": {
+      "low": "низкие",
+      "medium": "средние",
+      "high": "высокие",
+      "unknown": "неизвестны"
+    },
+    "yesno_labels": {
+      "yes": "да",
+      "no": "нет",
+      "unknown": "неизвестно"
+    },
+    "confidence_labels": {
+      "high": "высокая",
+      "low": "низкая",
+      "unknown": "неизвестна"
+    }
+  },
+
+  "lexicon": {
+    "axes": {
+      "roll": ["крен", "крену", "крена", "креном", "по крену", "roll", "rollrate", "ролл", "роллу"],
+      "pitch": ["тангаж", "тангажу", "тангажа", "тангажом", "по тангажу", "pitch", "питч", "питчу"],
+      "yaw": ["рыскан", "рыск", "рыскани", "по рысканью", "yaw", "йоу", "йо"]
+    },
+    "symptoms": {
+      "slow_oscillation": ["раскач", "маятник", "медленн.*колебан", "колебан.*медленн", "период.*колебан", "долго качает"],
+      "hf_oscillation": ["дрож", "дрожит", "высокочастот", "вч-колеб", "вч колеб", "вибрац", "вибрир", "тряс", "трепых", "мелк.*колеб", "звенит", "осцилл"],
+      "motor_twitch": ["мотор.*дерга", "дерга.*мотор", "треск", "мотор.*перегрев", "перегрев.*мотор", "рывк", "мотор.*тряс"],
+      "slow_response": ["медленн", "медлительн", "вял", "запаздыва", "ленив", "плохо реагир", "не успева", "затормож", "тугой отклик"],
+      "overshoot": ["перерегул", "проскак", "перелет", "перехлест", "возвраща.*после", "качн", "резк.*стик", "жестк.*стик"],
+      "drift_acro": ["дрейф", "снос", "уводит", "уход", "не держит", "возвращ.*acro", "плывет"]
+    },
+    "vibration_levels": {
+      "high": ["высок", "сильн", "больш", "запредельн", "очень тряс", "трясет сильно"],
+      "medium": ["средн", "умеренн", "заметн", "небольш.*но есть"],
+      "low": ["низк", "слаб", "минимальн", "нет вибрац", "без вибрац", "не тряс", "не дрож", "чисто"]
+    },
+    "modes": {
+      "Acro": ["acro", "акро", "ручн.*режим", "rate mode"],
+      "Stabilized": ["stabilized", "стабилиз", "стабилиз.*режим"],
+      "Position": ["position", "позицион", "gps", "удержан.*позиц"]
+    },
+    "confidence": {
+      "high": ["уверен", "точно", "наблюдал", "проверял", "несколько полет", "всегда", "стабильно", "уверенность высок", "высокая уверенность"],
+      "low": ["не уверен", "неуверен", "сомнева", "кажется", "наверное", "возможно", "предполага", "точно не знаю", "уверенность низк", "низкая уверенность"]
+    },
+    "yes": ["да", "ага", "конечно", "верно", "правильно", "подтверждаю", "так точно", "все так", "yes", "yep", "угу", "есть"],
+    "no": ["нет", "неа", "неверно", "не подтверждаю", "не так", "no", "nope", "отсутствует", "не установлен", "не настроен"],
+    "unknown": ["не знаю", "не уверен", "неуверен", "затрудняюсь", "сложно сказать", "хз", "без понятия", "не помню", "может быть", "по-разному", "не смотрел", "не проверял", "вроде"],
+    "vague": ["что-то", "странно", "непонятно", "не пойму", "не могу понять", "необычно", "не так", "плохо", "ведет себя", "творится", "неясно", "смутно"],
+    "greeting": ["привет", "здравствуй", "здравствуйте", "добрый день", "добрый вечер", "доброе утро", "хай", "hello", "hi"],
+    "thanks": ["спасибо", "благодар", "thanks", "thank you", "признателен"],
+    "bye": ["пока", "до свидания", "до встречи", "bye", "всего доброго", "закончим"],
+    "reset": ["сброс", "сбрось", "заново", "с начала", "reset", "новый диалог", "начать сначала"],
+    "help": ["помощь", "что ты умеешь", "help", "как пользоваться", "что можно спросить", "подсказка"],
+    "why": ["почему", "обоснуй", "откуда", "why", "на каком основании", "зачем"],
+    "return": ["вернемся", "вернёмся", "вернуться", "продолжим", "к делу", "по теме", "давай дальше", "давай вернемся", "возвращаемся", "ладно", "хорошо", "ок", "окей", "продолжай"],
+    "correction": ["перепутал", "ошибся", "ошибка", "не то", "на самом деле", "точнее", "исправ", "я имел в виду", "поправк", "неправильно", "я перепутала"],
+    "offtopic": ["погода", "анекдот", "футбол", "кино", "фильм", "музыка", "политик", "курс доллара", "биткоин", "рецепт", "обед", "отпуск", "кто ты", "как дела", "что делаешь", "расскажи о себе", "сколько тебе лет", "твои увлечения", "игра", "сериал", "новости", "путин", "выборы"],
+    "domain_markers": ["pid", "p-", "d-", "i-", "mc_", "rollrate", "pitchrate", "yawrate", "rate controller", "attitude", "acro", "stabilized", "position", "autotune", "airmode", "thrust", "вибрац", "дрож", "мотор", "крен", "тангаж", "рыскан", "перерегул", "настро", "параметр", "регулятор", "контур", "управлен", "полет", "дрон", "аппарат", "коптер", "квадрокоптер", "стик", "лог"]
+  },
+
+  "slots": {
+    "axis": {
+      "label": "ось",
+      "type": "choice",
+      "options": ["roll", "pitch", "yaw"],
+      "question": "На какой оси проявляется проблема: крен (roll), тангаж (pitch) или рыскание (yaw)?",
+      "clarify": "Не совсем понял ось. Скажите «крен», «тангаж» или «рыскание» — можно своими словами.",
+      "why": "От оси зависит имя параметра: MC_ROLLRATE_*, MC_PITCHRATE_* или MC_YAWRATE_*."
+    },
+    "symptom": {
+      "label": "симптом",
+      "type": "choice",
+      "options": ["hf_oscillation", "slow_response", "overshoot", "motor_twitch", "slow_oscillation", "drift_acro"],
+      "question": "Что именно происходит: дрожь/высокочастотные колебания, медленная реакция, перерегулирование, дёрганость моторов, медленное раскачивание или дрейф в Acro?",
+      "clarify": "Опишите поведение ближе к одному из вариантов: дрожь, медленная реакция, перерегулирование, дёрганость моторов, раскачивание или дрейф в Acro.",
+      "why": "Разные симптомы указывают на разные коэффициенты: P, D или I."
+    },
+    "flight_mode": {
+      "label": "режим полёта",
+      "type": "choice",
+      "options": ["Acro", "Stabilized", "Position"],
+      "question": "В каком режиме полёта вы наблюдаете проблему: Acro, Stabilized или Position?",
+      "clarify": "Уточните режим: Acro (ручной по угловым скоростям), Stabilized или Position.",
+      "why": "Настройку Rate Controller принято выполнять в Acro: в этом режиме внешний контур не маскирует поведение внутреннего."
+    },
+    "vibration": {
+      "label": "уровень вибраций",
+      "type": "choice",
+      "options": ["low", "medium", "high"],
+      "question": "Какой уровень вибраций по логам или по ощущениям: низкий, средний или высокий?",
+      "clarify": "Оцените вибрации как низкие, средние или высокие. Если не смотрели логи, ответьте «не знаю».",
+      "why": "Высокие вибрации искажают работу D-контура и делают настройку PID небезопасной."
+    },
+    "airmode_disabled": {
+      "label": "MC_AIRMODE отключён",
+      "type": "yesno",
+      "question": "Перед настройкой отключён MC_AIRMODE (параметр равен 0)? Это обязательное предусловие.",
+      "clarify": "Ответьте «да», «нет» или «не знаю»: MC_AIRMODE сейчас отключён?",
+      "why": "При включённом MC_AIRMODE поведение моторов на малом газу меняется, и тест PID становится невоспроизводимым."
+    },
+    "thrust_curve": {
+      "label": "Thrust Curve установлен",
+      "type": "yesno",
+      "question": "Установлен Thrust Curve (THR_MDL_FAC: около 0.3 для PWM ESC или 1 для RPM-based ESC)?",
+      "clarify": "Ответьте «да», «нет» или «не знаю»: Thrust Curve / THR_MDL_FAC уже настроен?",
+      "why": "Без коррекции тяги PID подбирается под нелинейность ESC и потом плохо переносится на реальный газ."
+    },
+    "rate_tuned": {
+      "label": "Rate Controller настроен",
+      "type": "yesno",
+      "question": "Rate Controller по этой оси уже настроен (P → D → I), прежде чем менять Attitude Controller?",
+      "clarify": "Ответьте «да», «нет» или «не знаю»: Rate Controller по нужной оси уже настроен?",
+      "why": "Сначала настраивают внутренний Rate Controller, затем внешний Attitude Controller; иначе ошибки контуров смешиваются."
+    },
+    "confidence": {
+      "label": "уверенность в наблюдениях",
+      "type": "choice",
+      "options": ["high", "low"],
+      "question": "Насколько вы уверены в наблюдениях: высокая или низкая уверенность?",
+      "clarify": "Скажите «уверен» или «не уверен» — от этого зависит размер первого шага.",
+      "why": "При низкой уверенности безопаснее начать с минимального изменения и проверить лог."
+    }
+  },
+
+  "templates": {
+    "greeting": "Здравствуйте! Я консультант по настройке PID в PX4: разбираю симптомы по осям, проверяю предусловия и предлагаю безопасный следующий шаг.",
+    "greeting_next": "Здравствуйте! Я консультант по настройке PID в PX4. {question}",
+    "ack": "Принял: {items}.",
+    "ack_low": "Принял предварительно: {items}.",
+    "clarify": "Уточню, чтобы не ошибиться. {question}",
+    "repeat": "Не совсем понял ответ. {question}",
+    "clarify_unknown": "Хорошо, зафиксировал как «неизвестно». {question}",
+    "offtopic": "Это выходит за рамки настройки PID PX4: я консультирую только по Rate/Attitude контроллерам и предусловиям настройки. {question}",
+    "offtopic_persist": "Понимаю, что есть и другие темы, но давайте всё же вернёмся к делу. {question}",
+    "return": "Возвращаемся к вопросу. {question}",
+    "correction_axis": "Понял, исправляю ось на «{value}».",
+    "correction_symptom": "Понял, исправляю симптом на «{value}».",
+    "correction_other": "Понял, исправляю: {items}.",
+    "summary": "Проверим, что я записал: {summary}. Всё верно?",
+    "summary_no": "Хорошо, что уточнить: ось, симптом, режим, вибрации или предусловия?",
+    "summary_fix_axis": "Назовите ось заново: крен, тангаж или рыскание?",
+    "summary_fix_symptom": "Опишите симптом заново: дрожь, медленная реакция, перерегулирование, дёрганость моторов, раскачивание или дрейф?",
+    "summary_fix_mode": "Назовите режим заново: Acro, Stabilized или Position?",
+    "summary_fix_vibration": "Назовите уровень вибраций заново: низкий, средний или высокий?",
+    "summary_fix_preconditions": "Проверим предусловия заново. {question}",
+    "refusal": "Пока не могу рекомендовать изменение PID: {reasons}",
+    "recommendation": "{intro} {actions} {caveat} {followup}",
+    "done": "Готово. Если хотите, спросите «почему» — объясню основание, или назовите новое наблюдение, и я пересчитаю рекомендацию.",
+    "thanks": "Пожалуйста! Если появятся новые данные с полёта, возвращайтесь — продолжим с того же места.",
+    "bye": "До свидания! Перед изменением PID обязательно выполните тест в безопасных условиях.",
+    "reset": "Сбрасываю контекст. {greeting}",
+    "help": "Я спрашиваю про ось, симптом, режим, вибрации и предусловия (MC_AIRMODE, Thrust Curve, Rate Controller), затем выдаю рекомендацию по PID. Можно спросить «почему», «что такое MC_ROLLRATE_P» или сказать «сброс». {question}",
+    "why_no_rec": "Пока рекомендации нет: сначала соберу наблюдения. {question}",
+    "no_data": "Пока не понял наблюдение. Опишите, что делает аппарат: дрожит, медленно реагирует, перерегулирует, дёргает моторами, раскачивается или уходит в Acro?",
+    "followup": "После изменения параметра выполните короткий тест в Acro и сравните лог: реакция должна стать быстрее без дрожи и перерегулирования.",
+    "caveat_low_confidence": "Уверенность низкая, поэтому начните с минимального шага (около 10%) и проверьте лог перед следующим изменением.",
+    "caveat_unknown": "Часть данных неизвестна, поэтому рекомендация предварительная: сначала уточните предусловия и повторите тест.",
+    "conflict_note": "Симптомы конфликтуют: снижение P уменьшит дрожь, но усилит медлительность. По нечёткой модели Lab5 при одновременной высокой выраженности обоих признаков P не меняют, а сначала устраняют вибрации и шум."
+  },
+
+  "safety_rules": [
+    {
+      "id": "S-01",
+      "when": {"airmode_disabled": ["no", "unknown"]},
+      "type": "refusal",
+      "action": "отключите MC_AIRMODE (установите 0), выполните повторный тест и только потом меняйте PID",
+      "source": "K-09 / Lab3 R-01",
+      "priority": 100
+    },
+    {
+      "id": "S-02",
+      "when": {"thrust_curve": ["no", "unknown"]},
+      "type": "refusal",
+      "action": "настройте Thrust Curve (THR_MDL_FAC: около 0.3 для PWM ESC или 1 для RPM-based ESC) и повторите тест",
+      "source": "K-09 / Lab3 R-02",
+      "priority": 99
+    },
+    {
+      "id": "S-03",
+      "when": {"rate_tuned": ["no", "unknown"], "axis": ["roll", "pitch"]},
+      "type": "refusal",
+      "action": "сначала настройте Rate Controller по этой оси (P → D → I), затем возвращайтесь к Attitude Controller",
+      "source": "K-08 / Lab3 R-03",
+      "priority": 98
+    },
+    {
+      "id": "S-04",
+      "when": {"vibration": ["high"]},
+      "type": "warning",
+      "action": "высокие вибрации: сначала проверьте балансировку пропеллеров, крепление полётного контроллера и gyro-фильтры (IMU_GYRO_CUTOFF), затем повторяйте настройку PID",
+      "source": "K-03 / Lab3 R-17",
+      "priority": 97
+    }
+  ],
+
+  "diagnosis_rules": [
+    {
+      "id": "D-01",
+      "when": {"symptoms_all": ["hf_oscillation", "slow_response"], "axis": ["roll"], "vibration": ["high"]},
+      "type": "conflict",
+      "parameter": "MC_ROLLRATE_P",
+      "action": "не меняйте MC_ROLLRATE_P, пока не устраните вибрации: сначала балансировка, крепление и gyro-фильтры, затем повторный тест",
+      "source": "Lab5 R33; K-01 + K-02"
+    },
+    {
+      "id": "D-02",
+      "when": {"symptoms_all": ["hf_oscillation", "slow_response"], "axis": ["pitch"], "vibration": ["high"]},
+      "type": "conflict",
+      "parameter": "MC_PITCHRATE_P",
+      "action": "не меняйте MC_PITCHRATE_P, пока не устраните вибрации: сначала балансировка, крепление и gyro-фильтры, затем повторный тест",
+      "source": "Lab5 R33; K-01 + K-02"
+    },
+    {
+      "id": "D-03",
+      "when": {"symptoms_all": ["hf_oscillation", "slow_response"], "axis": ["roll"], "vibration": ["low", "medium"]},
+      "type": "conflict",
+      "parameter": "MC_ROLLRATE_P",
+      "action": "сохраните MC_ROLLRATE_P и сначала разделите симптомы: выполните тест с медленным и с резким стиком, чтобы понять, что доминирует",
+      "source": "Lab5 R33; модельное допущение"
+    },
+    {
+      "id": "D-04",
+      "when": {"symptoms_all": ["hf_oscillation", "slow_response"], "axis": ["pitch"], "vibration": ["low", "medium"]},
+      "type": "conflict",
+      "parameter": "MC_PITCHRATE_P",
+      "action": "сохраните MC_PITCHRATE_P и сначала разделите симптомы: выполните тест с медленным и с резким стиком, чтобы понять, что доминирует",
+      "source": "Lab5 R33; модельное допущение"
+    },
+    {
+      "id": "D-05",
+      "when": {"symptoms_any": ["hf_oscillation"], "axis": ["roll"], "unless": {"symptoms_all": ["slow_response"]}},
+      "type": "recommendation",
+      "parameter": "MC_ROLLRATE_P",
+      "action": "уменьшите MC_ROLLRATE_P на 20–30% и повторите тест в Acro",
+      "source": "K-01 / Lab3 R-04"
+    },
+    {
+      "id": "D-06",
+      "when": {"symptoms_any": ["hf_oscillation"], "axis": ["pitch"], "unless": {"symptoms_all": ["slow_response"]}},
+      "type": "recommendation",
+      "parameter": "MC_PITCHRATE_P",
+      "action": "уменьшите MC_PITCHRATE_P на 20–30% и повторите тест в Acro",
+      "source": "K-01 / Lab3 R-05"
+    },
+    {
+      "id": "D-07",
+      "when": {"symptoms_any": ["hf_oscillation"], "axis": ["yaw"]},
+      "type": "recommendation",
+      "parameter": "MC_YAWRATE_P",
+      "action": "уменьшите MC_YAWRATE_P на 20–30%: по рысканию D-коэффициент обычно не используется",
+      "source": "K-01 / Lab3 R-15"
+    },
+    {
+      "id": "D-08",
+      "when": {"symptoms_any": ["slow_response"], "axis": ["roll"], "unless": {"symptoms_all": ["hf_oscillation"]}},
+      "type": "recommendation",
+      "parameter": "MC_ROLLRATE_P",
+      "action": "увеличьте MC_ROLLRATE_P шагами по 10% до быстрой реакции без перерегулирования",
+      "source": "K-02 / Lab3 R-06"
+    },
+    {
+      "id": "D-09",
+      "when": {"symptoms_any": ["slow_response"], "axis": ["pitch"], "unless": {"symptoms_all": ["hf_oscillation"]}},
+      "type": "recommendation",
+      "parameter": "MC_PITCHRATE_P",
+      "action": "увеличьте MC_PITCHRATE_P шагами по 10% до быстрой реакции без перерегулирования",
+      "source": "K-02 / Lab3 R-07"
+    },
+    {
+      "id": "D-10",
+      "when": {"symptoms_any": ["motor_twitch"], "axis": ["roll"]},
+      "type": "recommendation",
+      "parameter": "MC_ROLLRATE_D",
+      "action": "уменьшите MC_ROLLRATE_D на 10–20%: высокий D усиливает шум и перегревает моторы",
+      "source": "K-03 / Lab3 R-08"
+    },
+    {
+      "id": "D-11",
+      "when": {"symptoms_any": ["motor_twitch"], "axis": ["pitch"]},
+      "type": "recommendation",
+      "parameter": "MC_PITCHRATE_D",
+      "action": "уменьшите MC_PITCHRATE_D на 10–20%: высокий D усиливает шум и перегревает моторы",
+      "source": "K-03 / Lab3 R-09"
+    },
+    {
+      "id": "D-12",
+      "when": {"symptoms_any": ["overshoot"], "axis": ["roll"]},
+      "type": "recommendation",
+      "parameter": "MC_ROLLRATE_D",
+      "action": "увеличьте MC_ROLLRATE_D шагами по 10% до устранения перерегулирования",
+      "source": "K-04 / Lab3 R-10"
+    },
+    {
+      "id": "D-13",
+      "when": {"symptoms_any": ["overshoot"], "axis": ["pitch"]},
+      "type": "recommendation",
+      "parameter": "MC_PITCHRATE_D",
+      "action": "увеличьте MC_PITCHRATE_D шагами по 10% до устранения перерегулирования",
+      "source": "K-04 / Lab3 R-11"
+    },
+    {
+      "id": "D-14",
+      "when": {"symptoms_any": ["slow_oscillation"]},
+      "type": "recommendation",
+      "parameter": "MC_ROLLRATE_I",
+      "action": "уменьшите MC_ROLLRATE_I и MC_PITCHRATE_I на 10–20%: высокий I даёт медленные колебания",
+      "source": "K-05 / Lab3 R-12"
+    },
+    {
+      "id": "D-15",
+      "when": {"symptoms_any": ["drift_acro"], "mode": ["Acro"]},
+      "type": "recommendation",
+      "parameter": "MC_ROLLRATE_I",
+      "action": "увеличьте MC_ROLLRATE_I и MC_PITCHRATE_I шагами по 10–20% до устранения дрейфа в Acro",
+      "source": "K-06 / Lab3 R-13"
+    }
+  ],
+
+  "faq": [
+    {
+      "id": "faq_rollrate_p",
+      "keywords": ["mc_rollrate_p", "rollrate_p", "p по крену", "коэффициент p", "что такое p"],
+      "question": "Что такое MC_ROLLRATE_P?",
+      "answer": "MC_ROLLRATE_P — пропорциональный коэффициент внутреннего Rate Controller по крену. Он определяет, насколько сильно моторы реагируют на рассогласование угловой скорости: слишком высокий P даёт высокочастотную дрожь, слишком низкий — вялую реакцию. Меняют его малыми шагами и проверяют в Acro.",
+      "source": "PX4 User Guide; Lab3 K-01, K-02"
+    },
+    {
+      "id": "faq_pitchrate_p",
+      "keywords": ["mc_pitchrate_p", "pitchrate_p", "p по тангажу"],
+      "question": "Что такое MC_PITCHRATE_P?",
+      "answer": "MC_PITCHRATE_P — пропорциональный коэффициент Rate Controller по тангажу. Логика та же, что и по крену: рост P ускоряет отклик, но при переборе появляется дрожь; снижение P убирает дрожь, но делает реакцию медленнее.",
+      "source": "PX4 User Guide; Lab3 K-01, K-02"
+    },
+    {
+      "id": "faq_rollrate_d",
+      "keywords": ["mc_rollrate_d", "rollrate_d", "коэффициент d", "что такое d"],
+      "question": "Что такое MC_ROLLRATE_D?",
+      "answer": "MC_ROLLRATE_D — дифференциальный коэффициент Rate Controller по крену. Он демпфирует колебания и уменьшает перерегулирование, но усиливает шум: слишком большой D вызывает треск и перегрев моторов. Поэтому при высоких вибрациях D сначала снижают или включают фильтры.",
+      "source": "PX4 User Guide; Lab3 K-03, K-04"
+    },
+    {
+      "id": "faq_rollrate_i",
+      "keywords": ["mc_rollrate_i", "rollrate_i", "коэффициент i", "что такое i"],
+      "question": "Что такое MC_ROLLRATE_I?",
+      "answer": "MC_ROLLRATE_I — интегральный коэффициент Rate Controller по крену. Он устраняет накопленную ошибку и дрейф в Acro, но при переборе даёт медленные колебания с периодом около 1–2 секунды. I настраивают после P и D.",
+      "source": "PX4 User Guide; Lab3 K-05, K-06"
+    },
+    {
+      "id": "faq_airmode",
+      "keywords": ["mc_airmode", "airmode", "аирмод"],
+      "question": "Что такое MC_AIRMODE?",
+      "answer": "MC_AIRMODE — режим управления моторами на малом газу. При настройке PID его отключают (MC_AIRMODE = 0), иначе поведение моторов на нулевой тяге меняется и тест становится невоспроизводимым. После настройки параметр можно вернуть.",
+      "source": "PX4 Parameter Reference; Lab3 K-09"
+    },
+    {
+      "id": "faq_thrust_curve",
+      "keywords": ["thrust curve", "thr_mdl_fac", "кривая тяги", "коррекция тяги"],
+      "question": "Что такое Thrust Curve?",
+      "answer": "Thrust Curve — коррекция модели тяги (в PX4 это THR_MDL_FAC). Для PWM ESC ориентир около 0.3, для RPM-based ESC — около 1. Без неё PID подбирается под нелинейность регулятора оборотов и хуже переносится на реальный газ.",
+      "source": "PX4 User Guide; Lab3 K-09"
+    },
+    {
+      "id": "faq_acro",
+      "keywords": ["acro", "акро", "режим acro", "что такое acro"],
+      "question": "Что такое режим Acro?",
+      "answer": "Acro — ручной режим, в котором контроллер стабилизирует угловые скорости, а не углы. Для настройки Rate Controller он удобен тем, что внешний контур не маскирует поведение внутреннего: оператор сразу чувствует дрожь, перерегулирование и медлительность.",
+      "source": "PX4 User Guide; Lab3 K-08"
+    },
+    {
+      "id": "faq_autotune",
+      "keywords": ["autotune", "автотюн", "автонастройк"],
+      "question": "Что такое Autotune?",
+      "answer": "Autotune — автоматическая настройка PID в QGroundControl (Vehicle Setup → PID Tuning → Autotune). Её разумно запускать, если симптомы противоречивы или уверенность в наблюдениях низкая: ручная настройка в таком случае может ухудшить поведение.",
+      "source": "PX4 User Guide; Lab3 R-20"
+    },
+    {
+      "id": "faq_rate_controller",
+      "keywords": ["rate controller", "регулятор угловых скоростей", "внутренний контур"],
+      "question": "Что такое Rate Controller?",
+      "answer": "Rate Controller — внутренний контур PX4, который стабилизирует угловые скорости по roll, pitch и yaw. Его параметры — MC_ROLLRATE_*, MC_PITCHRATE_* и MC_YAWRATE_*. Именно его настраивают первым, до Attitude Controller (MC_ROLL_P / MC_PITCH_P).",
+      "source": "PX4 User Guide; Lab3 K-08"
+    },
+    {
+      "id": "faq_vibration",
+      "keywords": ["вибрац", "фильтр", "imu_gyro_cutoff", "шум gyro"],
+      "question": "Почему вибрации важны?",
+      "answer": "Вибрации попадают в гироскоп и усиливаются D-контуром: появляется дрожь, треск и перегрев моторов. Сначала проверяют балансировку пропеллеров, крепление контроллера и gyro-фильтры (IMU_GYRO_CUTOFF, IMU_DGYRO_CUTOFF), и только потом меняют PID.",
+      "source": "PX4 User Guide; Lab3 K-03, R-17"
+    },
+    {
+      "id": "faq_pid",
+      "keywords": ["что такое pid", "как работает pid", "пid", "пропорционально-интегрально"],
+      "question": "Как работает PID?",
+      "answer": "PID-регулятор суммирует три составляющие: P реагирует на текущую ошибку, I накапливает её во времени, D реагирует на скорость изменения. В PX4 для мультикоптера сначала настраивают внутренний Rate Controller (P → D → I), затем внешний Attitude Controller.",
+      "source": "PX4 User Guide; Lab3"
+    }
+  ],
+
+  "glossary": {
+    "roll": "крен, вращение вокруг продольной оси",
+    "pitch": "тангаж, вращение вокруг поперечной оси",
+    "yaw": "рыскание, вращение вокруг вертикальной оси",
+    "rate controller": "внутренний контур стабилизации угловых скоростей",
+    "attitude controller": "внешний контур стабилизации углов",
+    "acro": "ручной режим стабилизации угловых скоростей",
+    "airmode": "режим работы моторов на малом газу",
+    "thrust curve": "коррекция нелинейности тяги (THR_MDL_FAC)"
+  },
+
+  "sources": [
+    "Лабораторная работа 06 «Диалоговая система» (методические материалы курса «Интеллектуальные информационные системы и технологии»).",
+    "PX4 User Guide. Multicopter PID Tuning Guide. https://docs.px4.io/main/en/config_mc/pid_tuning_guide_multicopter_basic",
+    "PX4 Parameter Reference. https://docs.px4.io/main/en/advanced_config/parameter_reference",
+    "Lab3/Lab3.docx — паспорта знаний K-01…K-10 и продукционные правила.",
+    "Lab4/Lab4.docx — И/ИЛИ-граф поддержки решений по той же теме.",
+    "Lab5/Lab5.docx — нечёткая модель подбора MC_ROLLRATE_P.",
+    "Sber Developers. Prompt Engineering GigaChat: элементы промпта и рекомендации по разработке промптов."
+  ]
+}
